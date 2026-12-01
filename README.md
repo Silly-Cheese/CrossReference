@@ -1,4 +1,4 @@
-# CrossReference — Phase 3
+# CrossReference — Phase 4
 Independent daily Scripture puzzle. ESV is the initial default; ESV and KJV have five rotating starter editions. NKJV, NIV, NASB, NLT, CSB and WEB become playable as an administrator schedules editions. Each date + translation is a separate puzzle; no automatic paraphrasing or cross-translation substitution. Full ESV starter passage text is linked rather than bundled. Verify ESV clues and all publisher permissions before production. See https://www.crossway.org/permissions/.
  
 ## Phase 2 features
@@ -13,6 +13,9 @@ Select date and translation; enter four verse references and four unique clue wo
 ## Phase 3 player experience
 Optional email/password accounts, verification, password recovery/change, private profile, preferred translation/theme, export and account deletion. Separate UID-specific local caches and explicit guest import; prior anonymous cloud backup can be imported explicitly if the original browser still has its anonymous Firebase session. Player progress syncs using Firestore transactions, with conflicts resolved by terminal status, guess count and timestamp. The backup payload is limited to 190 KB; larger history remains local. Dashboard includes wins, losses, streaks, perfect wins, mistake distribution, history and ten achievements. All-translation statistics count one result per date. Scores remain unverified until server validation. No Firebase deployment until the final phase.
 
+## Phase 4 exploration
+The Explore panel includes eight themed ESV/KJV puzzles (16 editions) plus one WEB foundations edition, with theme search, difficulty and translation filters. Classic allows four mistakes, Study has unlimited mistakes and a verse-reference/word hint, and Speed Challenge has a 120-second limit and four mistakes. Only finished library attempts are saved; each edition/mode keeps its best result, and account sync includes library history. Library attempts are separate from daily statistics/streaks. Three new achievements reward library participation. Puzzle Studio supports shared library drafts, immediate publication and immutable published editions; public listing queries only published library content. Daily publishing retains scheduling. The library uses the same verse-reference mechanics and optional authorized text. Built-in clues should be editorially verified; full passage links are provided. No Firebase deployment performed.
+ 
 ## Tests
 node --test tests/*.test.mjs
 Serve docs/ with python -m http.server 8080 --directory docs. Browser and Firebase emulator/live tests still required. 

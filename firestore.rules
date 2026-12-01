@@ -30,6 +30,14 @@ service cloud.firestore {
       allow update: if admin() && !released() && valid();
       allow delete: if admin() && !released();
     }
+    match /libraryPuzzles/{id} {
+      function group(g) { return g is map && g.keys().hasAll(['reference','words','verse']) && g.keys().hasOnly(['reference','words','verse']) && g.reference is string && g.reference.size() > 0 && g.reference.size() <= 100 && g.verse is string && g.verse.size() <= 3000 && g.words is list && g.words.size() == 4 && g.words.toSet().size() == 4 && g.words[0] is string && g.words[1] is string && g.words[2] is string && g.words[3] is string && g.words[0].size() <= 40 && g.words[1].size() <= 40 && g.words[2].size() <= 40 && g.words[3].size() <= 40; }
+      function valid() { let d=request.resource.data; return d.keys().hasAll(['slug','title','theme','difficulty','translation','groups','notice','rights','status','updatedAt']) && d.keys().hasOnly(['slug','title','theme','difficulty','translation','groups','notice','rights','status','updatedAt']) && d.slug is string && d.slug.matches('[a-z0-9-]{1,60}') && !d.slug.matches('builtin-.*') && id == d.slug + '_' + d.translation && d.title is string && d.title.size()>0 && d.title.size()<=100 && d.theme is string && d.theme.size()>0 && d.theme.size()<=50 && d.difficulty in ['beginner','intermediate','advanced'] && d.translation in ['ESV','KJV','NKJV','NIV','NASB','NLT','CSB','WEB'] && d.groups is list && d.groups.size()==4 && group(d.groups[0]) && group(d.groups[1]) && group(d.groups[2]) && group(d.groups[3]) && d.notice is string && d.notice.size()<=1200 && d.rights is bool && d.status in ['draft','published'] && (d.status=='draft' || d.rights==true) && d.updatedAt==request.time; }
+      allow get, list: if admin() || resource.data.status == 'published';
+      allow create: if admin() && valid();
+      allow update: if admin() && resource.data.status == 'draft' && valid();
+      allow delete: if admin() && resource.data.status == 'draft';
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

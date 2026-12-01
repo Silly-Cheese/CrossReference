@@ -26,3 +26,8 @@ export async function changePassword(uid,current,next){const {auth,au}=await pla
 export async function deletePlayer(uid,password){const {auth,au,db,store,profile,progress}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,password));const batch=db.writeBatch(store);batch.delete(profile);batch.delete(progress);await batch.commit();await auth.deleteUser(u);}
 
 export async function loadLegacyBackup(){const {au,db,store}=await publicApi();await au.authStateReady();const u=au.currentUser;if(!u||!u.isAnonymous)return null;const s=await db.getDoc(db.doc(store,"players",u.uid));return s.exists()?JSON.parse(s.data().payload):null;}
+
+export async function listLibrary(){const {db,store}=await publicApi();const s=await db.getDocs(db.query(db.collection(store,"libraryPuzzles"),db.where("status","==","published")));return s.docs.map(d=>({...d.data(),id:d.id}));}
+export async function adminLibraryList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"libraryPuzzles"));return s.docs.map(d=>({...d.data(),id:d.id}));}
+export async function adminLibrarySave(id,data){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{...data,updatedAt:db.serverTimestamp()});}
+export async function adminLibraryDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"libraryPuzzles",id));}
