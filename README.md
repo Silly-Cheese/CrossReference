@@ -28,3 +28,6 @@ Administrators can view and edit all built-in and custom library editions, unpub
 
 ## Player experience refresh
 Game-first navigation, responsive side panel, live local journey statistics, progress meters, selection feedback, reduced-motion-aware celebrations, richer library cards, random and next-puzzle discovery, spoiler-free share actions, keyboard shortcuts and Studio navigation. No backend schema or Functions changes. Official and local daily modes remain separate; official availability is checked rather than assumed.
+
+## Bulk import
+Studio > Bulk import accepts a CSV with one verse per record, maximum 240 records / 60 puzzles. Explicit puzzle_id + translation groups must contain exactly four rows; unlabelled rows are grouped by translation and theme in input order. Optional difficulty orders groups. Clue words may be supplied or generated from supplied verse text using unique-word matching. Review all results; incomplete groups and invalid records are reported. Assign selected editions to daily dates (sequential per translation) or library, or leave unassigned. A single Firestore transaction creates selected private drafts and refuses collisions, including concurrent writes. Publish separately after editorial and rights review. No new rules or functions needed. Queue is temporary; saved drafts are persistent.
