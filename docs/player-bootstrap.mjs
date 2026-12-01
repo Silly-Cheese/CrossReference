@@ -1,0 +1,1 @@
+import("./app.mjs").catch(error=>{console.error("CrossReference startup failed",error);const box=document.getElementById("startup-error");if(box){box.hidden=false;box.textContent="CrossReference could not start. Refresh to load the latest version. If the problem continues, check the browser console.";}});

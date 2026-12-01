@@ -1,3 +1,4 @@
+import {groupContentKey} from "./difficulty.mjs";
 import {TRANSLATIONS,validateGroups,boardSignature} from "./catalog.mjs";
 import {dateKey} from "./engine.mjs";
 export const MODES={classic:{title:"Classic",description:"Four mistakes. No timer."},study:{title:"Study",description:"Unlimited mistakes and a helpful verse-reference hint."},speed:{title:"Speed Challenge",description:"Solve all four verses within two minutes."}};
@@ -916,4 +917,4 @@ export function librarySummary(raw){const results=Object.values(cleanLibrary(raw
 
 export function mergeCatalog(rows){const map=new Map(BUILTINS.map(b=>[b.id,b]));for(const r of rows||[]){if(r?.status==="removed"){map.delete(r.id);continue;}try{const valid=libraryEdition(r);map.set(valid.id,valid);}catch{}}return [...map.values()];}
 export function managedCatalog(rows){const map=new Map(BUILTINS.map(b=>[b.id,{...b,builtIn:true}]));for(const r of rows||[]){const original=map.get(r.id);if(r.status==="removed"&&!original)continue;map.set(r.id,{...original,...r,builtIn:!!original,overridden:!!original});}return [...map.values()];}
-export function revisionFor(previous,next,createId){if(!previous||previous.status==="removed")return createId();return boardSignature(previous)===boardSignature(next)?previous.revision||"":createId();}
+export function revisionFor(previous,next,createId){if(!previous||previous.status==="removed")return createId();return groupContentKey(previous.groups)===groupContentKey(next.groups)?previous.revision||"":createId();}

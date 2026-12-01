@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readdirSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {moveGroup,LEVELS} from "../docs/difficulty.mjs";
+import {BUILTINS,revisionFor} from "../docs/library.mjs";
+import {mountRanked} from "../docs/ranked.mjs";
+import {mountExplorer} from "../docs/explore.mjs";
+test("real ES module imports resolve",()=>{assert.equal(typeof mountRanked,"function");assert.equal(typeof mountExplorer,"function");});
+test("all browser modules pass Node syntax checking without stripping imports",()=>{const dir=fileURLToPath(new URL("../docs/",import.meta.url));for(const name of readdirSync(dir).filter(x=>x.endsWith(".mjs"))){const p=spawnSync(process.execPath,["--check",dir+name],{encoding:"utf8"});assert.equal(p.status,0,name+" "+p.stderr);}});
+test("reorder entire verse without resetting library results",()=>{const groups=BUILTINS[0].groups,moved=moveGroup(groups,3,0);assert.equal(moved[0],groups[3]);assert.equal(moved[1],groups[0]);assert.equal(LEVELS[0].name,"Easy");assert.throws(()=>moveGroup(groups,0,4));assert.equal(revisionFor(BUILTINS[0],{...BUILTINS[0],groups:moved},()=>"new"),"");});
