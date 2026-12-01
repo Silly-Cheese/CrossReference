@@ -1,8 +1,8 @@
 const config={apiKey:"AIzaSyAplRRfhFwTvZgQB-qvUk36-s9XTAKiKuQ",authDomain:"crossreference-game.firebaseapp.com",projectId:"crossreference-game",storageBucket:"crossreference-game.firebasestorage.app",messagingSenderId:"4078532952",appId:"1:4078532952:web:babb2f8aec58f8c21b8d2d"};
 let publicPromise,adminPromise;
 async function sdk(){const [app,auth,db]=await Promise.all([import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js")]);return {app,auth,db};}
-async function setup(name){const s=await sdk();const a=s.app.getApps().find(a=>a.name===name)||s.app.initializeApp(config,name);return {...s,au:s.auth.getAuth(a),store:s.db.getFirestore(a)};}
-function publicApi(){return publicPromise||=(setup("crossreference-player").catch(e=>{publicPromise=undefined;throw e;}));}
+async function setup(name){const s=await sdk();const a=s.app.getApps().find(a=>a.name===name)||(name==="[DEFAULT]"?s.app.initializeApp(config):s.app.initializeApp(config,name));return {...s,au:s.auth.getAuth(a),store:s.db.getFirestore(a)};}
+function publicApi(){return publicPromise||=(setup("[DEFAULT]").catch(e=>{publicPromise=undefined;throw e;}));}
 function adminApi(){return adminPromise||=(setup("crossreference-admin").catch(e=>{adminPromise=undefined;throw e;}));}
 export async function getPuzzle(id){const {db,store}=await publicApi();const s=await db.getDoc(db.doc(store,"puzzles",id));return s.exists()?s.data():null;}
 export async function connect(){const {auth,db,au,store}=await publicApi();await au.authStateReady();const u=au.currentUser||(await auth.signInAnonymously(au)).user;const ref=db.doc(store,"players",u.uid);return {async save(data){await db.setDoc(ref,{payload:JSON.stringify(data),updatedAt:db.serverTimestamp()});},async load(){const s=await db.getDoc(ref);return s.exists()?JSON.parse(s.data().payload):null;},async remove(){await db.deleteDoc(ref);await auth.deleteUser(u);}};}
