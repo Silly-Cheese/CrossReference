@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newAttempt,playGuess,view,centralDate,validBoard,idFor} from "../functions/ranked-core.mjs";
+const board={groups:[0,1,2,3].map((i)=>({reference:"Verse "+i,words:[0,1,2,3].map(j=>String.fromCharCode(65+i*4+j)),verse:""}))};
+test("private view reveals no unsolved groups",()=>{const a=newAttempt("u","id",board,0,true,true);const v=view(board,a);assert.equal(v.tiles.length,16);assert.equal(v.solved.length,0);assert.equal("groups" in v,false);assert.equal("guesses" in v,false);});
+test("server tracks four correct guesses and ranks eligible opt-in wins",()=>{let a=newAttempt("u","id",board,1000,true,true);for(const g of board.groups)a=playGuess(board,a,g.words,3000).attempt;assert.equal(a.status,"won");assert.equal(a.publicRank,2000);assert.equal(view(board,a).solved.length,4);});
+test("private or unverified wins do not receive rank",()=>{for(const flags of [[false,true],[true,false]]){let a=newAttempt("u","id",board,1000,...flags);for(const g of board.groups)a=playGuess(board,a,g.words,2000).attempt;assert.equal("publicRank" in a,false);}});
+test("repeats do not cost a mistake, four wrong guesses lose without revealing unsolved",()=>{let a=newAttempt("u","id",board,1000,true,true);const wrong=["A","B","C","E"];a=playGuess(board,a,wrong,2000).attempt;a=playGuess(board,a,wrong,3000).attempt;assert.equal(a.mistakes,1);for(const w of ["F","G","H"])a=playGuess(board,a,["A","B","C",w],4000).attempt;assert.equal(a.status,"lost");assert.equal(view(board,a).solved.length,0);});
+test("invalid guesses and dates rejected",()=>{const a=newAttempt("u","id",board,0,false,false);assert.throws(()=>playGuess(board,a,["A","A","B","C"],1));assert.throws(()=>idFor("2027-02-30","ESV"));assert.equal(centralDate(Date.parse("2026-12-01T05:59:00Z")),"2026-11-30");assert.ok(validBoard(board));});

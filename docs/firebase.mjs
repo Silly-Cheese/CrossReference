@@ -4,7 +4,7 @@ async function sdk(){const [app,auth,db]=await Promise.all([import("https://www.
 async function setup(name){const s=await sdk();const a=s.app.getApps().find(a=>a.name===name)||(name==="[DEFAULT]"?s.app.initializeApp(config):s.app.initializeApp(config,name));return {...s,au:s.auth.getAuth(a),store:s.db.getFirestore(a)};}
 function publicApi(){return publicPromise||=(setup("[DEFAULT]").catch(e=>{publicPromise=undefined;throw e;}));}
 function adminApi(){return adminPromise||=(setup("crossreference-admin").catch(e=>{adminPromise=undefined;throw e;}));}
-export async function getPuzzle(id){const {db,store}=await publicApi();const s=await db.getDoc(db.doc(store,"puzzles",id));return s.exists()?s.data():null;}
+export async function getPuzzle(id){const [date,translation]=id.split("_");try{return await call(await publicApi(),"archivePuzzle",{date,translation});}catch(e){if(e.code==="functions/not-found"||e.code==="functions/permission-denied")return null;throw e;}}
 export async function connect(){const {auth,db,au,store}=await publicApi();await au.authStateReady();const u=au.currentUser||(await auth.signInAnonymously(au)).user;const ref=db.doc(store,"players",u.uid);return {async save(data){await db.setDoc(ref,{payload:JSON.stringify(data),updatedAt:db.serverTimestamp()});},async load(){const s=await db.getDoc(ref);return s.exists()?JSON.parse(s.data().payload):null;},async remove(){await db.deleteDoc(ref);await auth.deleteUser(u);}};}
 export async function adminSignIn(email,password){const {auth,au,db,store}=await adminApi();await auth.setPersistence(au,auth.browserSessionPersistence);const u=(await auth.signInWithEmailAndPassword(au,email,password)).user;const role=await db.getDoc(db.doc(store,"admins",u.uid));if(!role.exists()||role.data().enabled!==true){await auth.signOut(au);throw Error("This account is not an authorized administrator.");}return u.uid;}
 export async function adminSignOut(){const {auth,au}=await adminApi();await auth.signOut(au);}
@@ -23,7 +23,7 @@ export async function loadPlayer(uid){const {db,progress,profile}=await playerRe
 export async function saveProfile(uid,data){const {db,profile}=await playerRefs(uid);await db.setDoc(profile,{...data,updatedAt:db.serverTimestamp()});}
 export async function syncPlayer(uid,local,merge){const {db,store,progress}=await playerRefs(uid);return db.runTransaction(store,async tx=>{const s=await tx.get(progress),remote=s.exists()?JSON.parse(s.data().payload):null,combined=merge(remote,local),payload=JSON.stringify(combined);if(new TextEncoder().encode(payload).length>190000)throw Error("Cloud backup is full; local progress retained.");if(!s.exists()||s.data().payload!==payload)tx.set(progress,{payload,updatedAt:db.serverTimestamp()});return combined;});}
 export async function changePassword(uid,current,next){const {auth,au}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,current));await auth.updatePassword(u,next);}
-export async function deletePlayer(uid,password){const {auth,au,db,store,profile,progress}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,password));const batch=db.writeBatch(store);batch.delete(profile);batch.delete(progress);await batch.commit();await auth.deleteUser(u);}
+export async function deletePlayer(uid,password){const {auth,au,db,store,profile,progress}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,password));await u.getIdToken(true);await call(await playerApi(),"eraseRanked",{});const batch=db.writeBatch(store);batch.delete(profile);batch.delete(progress);await batch.commit();await auth.deleteUser(u);}
 
 export async function loadLegacyBackup(){const {au,db,store}=await publicApi();await au.authStateReady();const u=au.currentUser;if(!u||!u.isAnonymous)return null;const s=await db.getDoc(db.doc(store,"players",u.uid));return s.exists()?JSON.parse(s.data().payload):null;}
 
@@ -31,3 +31,12 @@ export async function listLibrary(){const {db,store}=await publicApi();const s=a
 export async function adminLibraryList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"libraryPuzzles"));return s.docs.map(d=>({...d.data(),id:d.id}));}
 export async function adminLibrarySave(id,data){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{...data,updatedAt:db.serverTimestamp()});}
 export async function adminLibraryDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"libraryPuzzles",id));}
+
+async function call(api,name,data){const f=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js");const result=await f.httpsCallable(f.getFunctions(api.au.app,"us-central1"),name)(data);return result.data;}
+async function rankedApi(signed){if(signed){const api=await playerApi();await api.au.authStateReady();if(!api.au.currentUser)throw Error("Sign in first.");await api.au.currentUser.reload();await api.au.currentUser.getIdToken(true);return api;}const api=await publicApi();await api.au.authStateReady();if(!api.au.currentUser)await api.auth.signInAnonymously(api.au);return api;}
+export async function dailyAvailable(translation){return call(await publicApi(),"dailyAvailability",{translation});}
+export async function rankedStart(translation,optIn,signed){return call(await rankedApi(signed),"startDaily",{translation,optIn});}
+export async function rankedSubmit(translation,puzzleId,words,signed){return call(await rankedApi(signed),"submitDaily",{translation,puzzleId,words});}
+export async function rankedLeaderboard(date,translation){return call(await publicApi(),"dailyLeaderboard",{date,translation});}
+export async function rankedHide(date,translation,signed){return call(await rankedApi(signed),"hideDailyRank",{date,translation});}
+export async function adminAnalytics(date,translation){return call(await adminApi(),"rankedAnalytics",{date,translation});}
