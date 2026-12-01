@@ -33,10 +33,12 @@ export async function adminLibrarySave(id,data){const {db,store}=await adminApi(
 export async function adminLibraryDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"libraryPuzzles",id));}
 
 async function call(api,name,data){const f=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js");const result=await f.httpsCallable(f.getFunctions(api.au.app,"us-central1"),name)(data);return result.data;}
-async function rankedApi(signed){if(signed){const api=await playerApi();await api.au.authStateReady();if(!api.au.currentUser)throw Error("Sign in first.");await api.au.currentUser.reload();await api.au.currentUser.getIdToken(true);return api;}const api=await publicApi();await api.au.authStateReady();if(!api.au.currentUser)await api.auth.signInAnonymously(api.au);return api;}
+async function rankedApi(signed,refresh=false){if(signed){const api=await playerApi();await api.au.authStateReady();if(!api.au.currentUser)throw Error("Sign in first.");if(refresh){await api.au.currentUser.reload();await api.au.currentUser.getIdToken(true);}return api;}const api=await publicApi();await api.au.authStateReady();if(!api.au.currentUser)await api.auth.signInAnonymously(api.au);return api;}
 export async function dailyAvailable(translation){return call(await publicApi(),"dailyAvailability",{translation});}
-export async function rankedStart(translation,optIn,signed){return call(await rankedApi(signed),"startDaily",{translation,optIn});}
+export async function rankedStart(translation,optIn,signed){return call(await rankedApi(signed,true),"startDaily",{translation,optIn});}
 export async function rankedSubmit(translation,puzzleId,words,signed){return call(await rankedApi(signed),"submitDaily",{translation,puzzleId,words});}
 export async function rankedLeaderboard(date,translation){return call(await publicApi(),"dailyLeaderboard",{date,translation});}
 export async function rankedHide(date,translation,signed){return call(await rankedApi(signed),"hideDailyRank",{date,translation});}
 export async function adminAnalytics(date,translation){return call(await adminApi(),"rankedAnalytics",{date,translation});}
+
+export async function officialHistory(){const api=await playerApi();await api.au.authStateReady();if(!api.au.currentUser)throw Error("Sign in first.");const entries=[];let cursor=null;do{const page=await call(api,"officialHistory",{cursor});entries.push(...page.entries);cursor=page.nextCursor;}while(cursor);return entries;}

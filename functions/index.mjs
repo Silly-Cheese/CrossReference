@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase-admin/app";
-import {getFirestore,FieldValue} from "firebase-admin/firestore";
+import {getFirestore,FieldValue,FieldPath} from "firebase-admin/firestore";
 import {onCall,HttpsError} from "firebase-functions/v2/https";
 import {setGlobalOptions} from "firebase-functions/v2";
 import {centralDate,idFor,validBoard,newAttempt,playGuess,view,alias} from "./ranked-core.mjs";
@@ -21,3 +21,5 @@ export const dailyLeaderboard=onCall(async req=>{const date=req.data?.date,editi
 export const hideDailyRank=onCall(async req=>{const a=auth(req),pid=id(req.data?.date,req.data?.translation),r=ref(a.uid,pid);await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.update(r,{optIn:false,publicRank:FieldValue.delete()});});return {hidden:true};});
 export const rankedAnalytics=onCall(async req=>{await admin(req);const pid=id(req.data?.date,req.data?.translation),q=db.collection("rankedAttempts").where("puzzleId","==",pid);const [starts,wins,losses,publicWins]=await Promise.all([q.count().get(),q.where("status","==","won").count().get(),q.where("status","==","lost").count().get(),q.orderBy("publicRank").count().get()]);return {starts:starts.data().count,wins:wins.data().count,losses:losses.data().count,publicWins:publicWins.data().count};});
 export const eraseRanked=onCall(async req=>{const a=auth(req);if(Date.now()/1000-Number(a.token.auth_time||0)>300)err("failed-precondition","Reauthenticate before deleting.");await tomb(a.uid).set({createdAt:FieldValue.serverTimestamp()});const q=db.collection("rankedAttempts").where("uid","==",a.uid).limit(400);while(true){const s=await q.get();if(s.empty)break;const batch=db.batch();for(const d of s.docs)batch.delete(d.ref);await batch.commit();}return {deleted:true};});
+
+export const officialHistory=onCall(async req=>{const a=auth(req),cursor=req.data?.cursor;let q=db.collection("rankedAttempts").where("uid","==",a.uid).orderBy(FieldPath.documentId());if(cursor!==undefined&&cursor!==null){if(typeof cursor!=="string"||!cursor.startsWith(a.uid+"_")||cursor.length>180)err("invalid-argument","Invalid cursor.");q=q.startAfter(cursor);}const rows=await q.limit(100).get();return {entries:rows.docs.map(d=>{const v=d.data();return {puzzleId:v.puzzleId,status:v.status,mistakes:v.mistakes,solved:v.solved.length,guesses:v.guesses,startedAt:v.startedAt,updatedAt:v.updatedAt,finishedAt:v.finishedAt??null,elapsedMs:v.elapsedMs??null,optIn:v.optIn,rankEligible:v.rankEligible};}),nextCursor:rows.size===100?rows.docs[rows.size-1].id:null};});
