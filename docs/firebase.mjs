@@ -31,7 +31,7 @@ export async function observeAdmin(callback){
   });
 }
 export async function adminSignOut(){const {auth,au}=await adminApi();await auth.signOut(au);}
-export async function adminList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"puzzles"));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.translation.localeCompare(b.translation));}
+export async function adminList(){const {db,store}=await adminApi();const s=await db.getDocsFromServer(db.collection(store,"puzzles"));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.translation.localeCompare(b.translation));}
 export async function adminSave(id,data,publishAt){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"puzzles",id),{...data,publishAt:db.Timestamp.fromDate(publishAt),updatedAt:db.serverTimestamp()});}
 export async function adminDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"puzzles",id));}
 
@@ -51,7 +51,7 @@ export async function deletePlayer(uid,password){const {auth,au,db,store,profile
 export async function loadLegacyBackup(){const {au,db,store}=await publicApi();await au.authStateReady();const u=au.currentUser;if(!u||!u.isAnonymous)return null;const s=await db.getDoc(db.doc(store,"players",u.uid));return s.exists()?JSON.parse(s.data().payload):null;}
 
 export async function listLibrary(){const {db,store}=await publicApi();const s=await db.getDocsFromServer(db.query(db.collection(store,"libraryPuzzles"),db.where("status","in",["published","removed"])));return s.docs.map(d=>({...d.data(),id:d.id}));}
-export async function adminLibraryList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"libraryPuzzles"));return s.docs.map(d=>({...d.data(),id:d.id}));}
+export async function adminLibraryList(){const {db,store}=await adminApi();const s=await db.getDocsFromServer(db.collection(store,"libraryPuzzles"));return s.docs.map(d=>({...d.data(),id:d.id}));}
 export async function adminLibrarySave(id,data){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{...data,updatedAt:db.serverTimestamp()});}
 export async function adminLibraryDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"libraryPuzzles",id));}
 
@@ -69,3 +69,17 @@ export async function officialHistory(){const api=await playerApi();await api.au
 export async function adminLibraryRemove(id,slug,translation){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{slug,translation,status:"removed",updatedAt:db.serverTimestamp()});}
 
 export async function adminCreateDrafts(plans){if(!Array.isArray(plans)||!plans.length||plans.length>60)throw Error("Choose 1–60 drafts.");const {db,store,au}=await adminApi();if(!au.currentUser)throw Error("Sign in as an administrator.");const refs=plans.map(p=>{if(!["puzzles","libraryPuzzles"].includes(p.collection)||!p.id||p.data.status!=="draft")throw Error("Invalid draft.");return db.doc(store,p.collection,p.id);});if(new Set(refs.map(r=>r.path)).size!==refs.length)throw Error("Two selected drafts have the same destination ID. Change dates or slugs.");await db.runTransaction(store,async tx=>{const snaps=await Promise.all(refs.map(r=>tx.get(r)));const conflicts=snaps.filter(s=>s.exists()).map(s=>s.id);if(conflicts.length)throw Error("Already exists: "+conflicts.join(", ")+". Change the dates or slugs.");for(let i=0;i<plans.length;i++){const p=plans[i];tx.set(refs[i],{...p.data,...(p.collection==="puzzles"?{publishAt:db.Timestamp.fromDate(p.publishAt)}:{}),updatedAt:db.serverTimestamp()});}});}
+
+export async function adminWritePuzzleBatch(plans){
+ if(!Array.isArray(plans)||!plans.length||plans.length>60)throw Error("Choose 1–60 editions.");
+ const {db,store,au}=await adminApi(),uid=au.currentUser?.uid;
+ if(!uid)throw Error("Sign in as an administrator.");
+ const refs=plans.map(p=>{if(!["puzzles","libraryPuzzles"].includes(p.collection)||!p.id||!["draft",p.collection==="puzzles"?"scheduled":"published"].includes(p.data.status))throw Error("Invalid puzzle plan.");return db.doc(store,p.collection,p.id);});
+ if(new Set(refs.map(r=>r.path)).size!==refs.length)throw Error("Duplicate destination IDs.");
+ await db.runTransaction(store,async tx=>{
+   if(au.currentUser?.uid!==uid)throw Error("Administrator session changed.");
+   const snaps=await Promise.all(refs.map(r=>tx.get(r)));
+   for(let i=0;i<plans.length;i++){const p=plans[i],s=snaps[i];if(!p.expected){if(s.exists())throw Error("Already exists: "+p.id+". Change date or slug.");}else{const d=s.data();if(!s.exists()||d.status!=="draft"||!p.expected.updatedAt||!d.updatedAt?.isEqual(p.expected.updatedAt))throw Error("Draft changed or is no longer private: "+p.id+". Reload drafts before trying again.");}}
+   for(let i=0;i<plans.length;i++){const p=plans[i];tx.set(refs[i],{...p.data,...(p.collection==="puzzles"?{publishAt:db.Timestamp.fromDate(p.publishAt)}:{}),updatedAt:db.serverTimestamp()});}
+ });
+}
