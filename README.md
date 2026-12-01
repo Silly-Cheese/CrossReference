@@ -1,22 +1,15 @@
-# CrossReference
-**16 words. 4 verses. One Word.**
-
-An independent daily Bible verse puzzle. Group sixteen words into four sets of four, each taken from one KJV verse.
-
-## Generation 1
-The static application is in `docs/`, ready for GitHub Pages. It includes a rotating starter puzzle collection, practice, local statistics, optional anonymous Firebase progress backup, and spoiler-free result sharing. The starter collection is public client-side content: scores are not verified, and it is not suitable for competitive leaderboards. No affiliation with The Prayer Project.
-
-## Setup
-1. In GitHub Settings > Pages, select Deploy from a branch, main, /docs.
-2. In Firebase project crossreference-game, create a Cloud Firestore database in production mode.
-3. Enable Authentication > Sign-in method > Anonymous. Add silly-cheese.github.io to Authentication > Settings > Authorized domains if necessary.
-4. From the repository root, run `npx firebase-tools login` and `npx firebase-tools deploy --only firestore:rules --project crossreference-game`.
-5. Open https://silly-cheese.github.io/CrossReference/ . The game works locally even without Firebase; use Enable cloud backup to opt in. Backup uses anonymous authentication; clearing browser data can lose access to that anonymous account.
-
-Daily rotation uses America/Chicago calendar dates; the starter collection repeats until a larger curated schedule is added. KJV text is used for the initial U.S. release. No Storage or Functions required for this generation. A later server-side validator and private answer bank are required for trusted competitive play.
-
-## Local testing
-Run `node --test tests/game.test.mjs` and serve `docs/` with a local HTTP server, e.g. `python -m http.server 8080 --directory docs`.
-
-## Privacy
-Guest progress is stored on the device. Optional cloud backup stores anonymous authentication ID and game progress in Firebase; no email or name required. The site provides a cloud deletion control. GitHub and Firebase may process technical request information as hosting/service providers.
+# CrossReference — Phase 2
+Independent daily Scripture puzzle. ESV is the initial default; ESV and KJV have five rotating starter editions. NKJV, NIV, NASB, NLT, CSB and WEB become playable as an administrator schedules editions. Each date + translation is a separate puzzle; no automatic paraphrasing or cross-translation substitution. Full ESV starter passage text is linked rather than bundled. Verify ESV clues and all publisher permissions before production. See https://www.crossway.org/permissions/.
+ 
+## Phase 2 features
+Translation selector and separate per-edition progress, statistics and share labels; migration of Phase 1 KJV daily records; admin calendar, local draft, four-verse editor, optional authorized verse text, automatic clue suggestions, duplicate/overlap checks, interactive preview, draft/schedule/delete unreleased editions. Released editions are immutable. Future and draft documents are private by Firestore rules. No Functions, Storage or paid plan needed. Public released answers remain client-readable; no verified competition.
+ 
+## Deployment — intentionally deferred until final phase
+Do not deploy Firebase until requested. Enable GitHub Pages main /docs when ready. In Firebase crossreference-game create Firestore, enable Email/Password (administrators) and Anonymous (optional backup), add silly-cheese.github.io to authorized domains. In Authentication > Users create your admin with a private email/password, copy their UID, then in Firestore console create collection admins, document ID exactly that UID, field enabled (boolean) true. Only console/privileged backend can grant roles. No passwords or role grants are stored in source. Deploy final rules once with firebase deploy --only firestore:rules --project crossreference-game. The editor is /admin.html, and local editing/preview work before Firebase is available. Admin login uses separate Firebase app/session. No client self-registration as admin.
+ 
+## Puzzle workflow
+Select date and translation; enter four verse references and four unique clue words for each, optionally paste exact text if licensed. Validate, preview, check permission confirmation, then save draft or schedule. Use Duplicate edition to copy references and clear translation-specific clues/text. Drafts can be modified/deleted; once release time passes the edition is locked. A release date in the past becomes public immediately when scheduled. Use local draft for incomplete work; shared drafts require a valid 16-word board. The public player checks the chosen date and translation and falls back to the explicitly labeled starter collection for ESV/KJV only. Other editions show unavailable until scheduled. Practice uses the selected date's edition and can move backward after completion. All releases are Central Time; no background scheduler required.
+ 
+## Tests
+node --test tests/*.test.mjs
+Serve docs/ with python -m http.server 8080 --directory docs. Browser and Firebase emulator/live tests still required. 

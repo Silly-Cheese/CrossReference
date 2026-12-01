@@ -1,12 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function admin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true; }
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
     match /players/{uid} {
       function owner() { return request.auth != null && request.auth.uid == uid; }
       function valid() { return request.resource.data.keys().hasAll(['payload','updatedAt']) && request.resource.data.keys().hasOnly(['payload','updatedAt']) && request.resource.data.payload is string && request.resource.data.payload.size() <= 200000 && request.resource.data.updatedAt == request.time; }
       allow get, delete: if owner();
       allow create, update: if owner() && valid();
       allow list: if false;
+    }
+    match /puzzles/{id} {
+      function released() { return resource.data.status == 'scheduled' && resource.data.publishAt <= request.time; }
+      function group(g) { return g is map && g.keys().hasAll(['reference','words','verse']) && g.keys().hasOnly(['reference','words','verse']) && g.reference is string && g.reference.size() > 0 && g.reference.size() <= 100 && g.verse is string && g.verse.size() <= 3000 && g.words is list && g.words.size() == 4 && g.words.toSet().size() == 4 && g.words[0] is string && g.words[1] is string && g.words[2] is string && g.words[3] is string && g.words[0].size() <= 40 && g.words[1].size() <= 40 && g.words[2].size() <= 40 && g.words[3].size() <= 40; }
+      function valid() { let d = request.resource.data; return d.keys().hasAll(['date','translation','groups','notice','rights','status','publishAt','updatedAt']) && d.keys().hasOnly(['date','translation','groups','notice','rights','status','publishAt','updatedAt']) && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.translation in ['ESV','KJV','NKJV','NIV','NASB','NLT','CSB','WEB'] && id == d.date + '_' + d.translation && d.groups is list && d.groups.size() == 4 && group(d.groups[0]) && group(d.groups[1]) && group(d.groups[2]) && group(d.groups[3]) && d.notice is string && d.notice.size() <= 1200 && d.rights is bool && d.status in ['draft','scheduled'] && (d.status == 'draft' || d.rights == true) && d.publishAt is timestamp && d.updatedAt == request.time; }
+      allow get: if admin() || released();
+      allow list: if admin();
+      allow create: if admin() && valid();
+      allow update: if admin() && !released() && valid();
+      allow delete: if admin() && !released();
     }
     match /{document=**} { allow read, write: if false; }
   }
