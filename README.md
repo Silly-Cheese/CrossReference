@@ -25,3 +25,6 @@ Serve docs/ with python -m http.server 8080 --directory docs. Browser and Fireba
 
 ## Library Manager update
 Administrators can view and edit all built-in and custom library editions, unpublish custom editions by saving as draft, delete custom editions, remove built-ins using public removal markers, and restore original built-ins. Changes to clue groups or references create a new progress revision while historical completions remain. Offline clients may show their last known library snapshot or original built-ins if no snapshot is available. Official daily editions remain locked after release. Deploy updated Firestore rules; no Functions change is required.
+
+## Player experience refresh
+Game-first navigation, responsive side panel, live local journey statistics, progress meters, selection feedback, reduced-motion-aware celebrations, richer library cards, random and next-puzzle discovery, spoiler-free share actions, keyboard shortcuts and Studio navigation. No backend schema or Functions changes. Official and local daily modes remain separate; official availability is checked rather than assumed.
