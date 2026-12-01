@@ -6,7 +6,30 @@ function publicApi(){return publicPromise||=(setup("[DEFAULT]").catch(e=>{public
 function adminApi(){return adminPromise||=(setup("crossreference-admin").catch(e=>{adminPromise=undefined;throw e;}));}
 export async function getPuzzle(id){const [date,translation]=id.split("_");try{return await call(await publicApi(),"archivePuzzle",{date,translation});}catch(e){if(e.code==="functions/not-found"||e.code==="functions/permission-denied")return null;throw e;}}
 export async function connect(){const {auth,db,au,store}=await publicApi();await au.authStateReady();const u=au.currentUser||(await auth.signInAnonymously(au)).user;const ref=db.doc(store,"players",u.uid);return {async save(data){await db.setDoc(ref,{payload:JSON.stringify(data),updatedAt:db.serverTimestamp()});},async load(){const s=await db.getDoc(ref);return s.exists()?JSON.parse(s.data().payload):null;},async remove(){await db.deleteDoc(ref);await auth.deleteUser(u);}};}
-export async function adminSignIn(email,password){const {auth,au,db,store}=await adminApi();await auth.setPersistence(au,auth.browserSessionPersistence);const u=(await auth.signInWithEmailAndPassword(au,email,password)).user;const role=await db.getDoc(db.doc(store,"admins",u.uid));if(!role.exists()||role.data().enabled!==true){await auth.signOut(au);throw Error("This account is not an authorized administrator.");}return u.uid;}
+export async function adminSignIn(email,password){const {auth,au}=await adminApi();await auth.setPersistence(au,auth.browserLocalPersistence);return (await auth.signInWithEmailAndPassword(au,email,password)).user.uid;}
+export async function observeAdmin(callback){
+  const {auth,au,db,store}=await adminApi();
+  await au.authStateReady();
+  // Also migrate a session opened before this update, if it still exists.
+  await auth.setPersistence(au,auth.browserLocalPersistence);
+  let generation=0,roleError="";
+  return auth.onAuthStateChanged(au,async user=>{
+    const ticket=++generation;
+    if(!user){callback({uid:null,error:roleError});roleError="";return;}
+    callback({uid:null,checking:true});
+    try{
+      const role=await db.getDocFromServer(db.doc(store,"admins",user.uid));
+      if(ticket!==generation||au.currentUser?.uid!==user.uid)return;
+      if(!role.exists()||role.data().enabled!==true){
+        roleError="This account is not an authorized administrator.";
+        await auth.signOut(au);return;
+      }
+      callback({uid:user.uid,email:user.email||""});
+    }catch(e){
+      if(ticket===generation&&au.currentUser?.uid===user.uid)callback({uid:null,error:"Could not verify administrator access. Sign in again or refresh when connected."});
+    }
+  });
+}
 export async function adminSignOut(){const {auth,au}=await adminApi();await auth.signOut(au);}
 export async function adminList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"puzzles"));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.translation.localeCompare(b.translation));}
 export async function adminSave(id,data,publishAt){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"puzzles",id),{...data,publishAt:db.Timestamp.fromDate(publishAt),updatedAt:db.serverTimestamp()});}
