@@ -5,7 +5,7 @@ export const DIFFICULTIES=["beginner","intermediate","advanced"];
 export const BUILTINS=[
   {
     "id": "builtin-faith_KJV",
-    "slug": "faith",
+    "slug": "builtin-faith",
     "title": "Faith & Trust",
     "theme": "Faith",
     "difficulty": "beginner",
@@ -58,7 +58,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-faith_ESV",
-    "slug": "faith",
+    "slug": "builtin-faith",
     "title": "Faith & Trust",
     "theme": "Faith",
     "difficulty": "beginner",
@@ -111,7 +111,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-prayer_KJV",
-    "slug": "prayer",
+    "slug": "builtin-prayer",
     "title": "A Life of Prayer",
     "theme": "Prayer",
     "difficulty": "intermediate",
@@ -164,7 +164,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-prayer_ESV",
-    "slug": "prayer",
+    "slug": "builtin-prayer",
     "title": "A Life of Prayer",
     "theme": "Prayer",
     "difficulty": "intermediate",
@@ -217,7 +217,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-hope_KJV",
-    "slug": "hope",
+    "slug": "builtin-hope",
     "title": "Hope in Hard Times",
     "theme": "Hope",
     "difficulty": "intermediate",
@@ -270,7 +270,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-hope_ESV",
-    "slug": "hope",
+    "slug": "builtin-hope",
     "title": "Hope in Hard Times",
     "theme": "Hope",
     "difficulty": "intermediate",
@@ -323,7 +323,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-wisdom_KJV",
-    "slug": "wisdom",
+    "slug": "builtin-wisdom",
     "title": "Walking in Wisdom",
     "theme": "Wisdom",
     "difficulty": "advanced",
@@ -376,7 +376,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-wisdom_ESV",
-    "slug": "wisdom",
+    "slug": "builtin-wisdom",
     "title": "Walking in Wisdom",
     "theme": "Wisdom",
     "difficulty": "advanced",
@@ -429,7 +429,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-love_KJV",
-    "slug": "love",
+    "slug": "builtin-love",
     "title": "The Greatest of These",
     "theme": "Love",
     "difficulty": "intermediate",
@@ -482,7 +482,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-love_ESV",
-    "slug": "love",
+    "slug": "builtin-love",
     "title": "The Greatest of These",
     "theme": "Love",
     "difficulty": "intermediate",
@@ -535,7 +535,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-gospel_KJV",
-    "slug": "gospel",
+    "slug": "builtin-gospel",
     "title": "Good News",
     "theme": "Gospel",
     "difficulty": "advanced",
@@ -588,7 +588,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-gospel_ESV",
-    "slug": "gospel",
+    "slug": "builtin-gospel",
     "title": "Good News",
     "theme": "Gospel",
     "difficulty": "advanced",
@@ -641,7 +641,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-creation_KJV",
-    "slug": "creation",
+    "slug": "builtin-creation",
     "title": "In the Beginning",
     "theme": "Creation",
     "difficulty": "beginner",
@@ -694,7 +694,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-creation_ESV",
-    "slug": "creation",
+    "slug": "builtin-creation",
     "title": "In the Beginning",
     "theme": "Creation",
     "difficulty": "beginner",
@@ -747,7 +747,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-discipleship_KJV",
-    "slug": "discipleship",
+    "slug": "builtin-discipleship",
     "title": "Following Christ",
     "theme": "Discipleship",
     "difficulty": "advanced",
@@ -800,7 +800,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-discipleship_ESV",
-    "slug": "discipleship",
+    "slug": "builtin-discipleship",
     "title": "Following Christ",
     "theme": "Discipleship",
     "difficulty": "advanced",
@@ -853,7 +853,7 @@ export const BUILTINS=[
   },
   {
     "id": "builtin-foundations_WEB",
-    "slug": "foundations",
+    "slug": "builtin-foundations",
     "title": "Scripture Foundations",
     "theme": "Foundations",
     "difficulty": "beginner",
