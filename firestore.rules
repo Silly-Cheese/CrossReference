@@ -13,6 +13,13 @@ service cloud.firestore {
       allow create, update: if owner() && valid();
       allow list: if false;
     }
+    match /profiles/{uid} {
+      function owner() { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'; }
+      function valid() { let d = request.resource.data; return d.keys().hasAll(['name','translation','theme','updatedAt']) && d.keys().hasOnly(['name','translation','theme','updatedAt']) && d.name is string && d.name.size() >= 2 && d.name.size() <= 30 && d.translation in ['ESV','KJV','NKJV','NIV','NASB','NLT','CSB','WEB'] && d.theme in ['system','light','dark'] && d.updatedAt == request.time; }
+      allow get, delete: if owner();
+      allow create, update: if owner() && valid();
+      allow list: if false;
+    }
     match /puzzles/{id} {
       function released() { return resource.data.status == 'scheduled' && resource.data.publishAt <= request.time; }
       function group(g) { return g is map && g.keys().hasAll(['reference','words','verse']) && g.keys().hasOnly(['reference','words','verse']) && g.reference is string && g.reference.size() > 0 && g.reference.size() <= 100 && g.verse is string && g.verse.size() <= 3000 && g.words is list && g.words.size() == 4 && g.words.toSet().size() == 4 && g.words[0] is string && g.words[1] is string && g.words[2] is string && g.words[3] is string && g.words[0].size() <= 40 && g.words[1].size() <= 40 && g.words[2].size() <= 40 && g.words[3].size() <= 40; }

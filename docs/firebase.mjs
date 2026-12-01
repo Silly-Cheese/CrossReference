@@ -1,5 +1,5 @@
 const config={apiKey:"AIzaSyAplRRfhFwTvZgQB-qvUk36-s9XTAKiKuQ",authDomain:"crossreference-game.firebaseapp.com",projectId:"crossreference-game",storageBucket:"crossreference-game.firebasestorage.app",messagingSenderId:"4078532952",appId:"1:4078532952:web:babb2f8aec58f8c21b8d2d"};
-let publicPromise,adminPromise;
+let publicPromise,adminPromise,playerPromise;
 async function sdk(){const [app,auth,db]=await Promise.all([import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js")]);return {app,auth,db};}
 async function setup(name){const s=await sdk();const a=s.app.getApps().find(a=>a.name===name)||(name==="[DEFAULT]"?s.app.initializeApp(config):s.app.initializeApp(config,name));return {...s,au:s.auth.getAuth(a),store:s.db.getFirestore(a)};}
 function publicApi(){return publicPromise||=(setup("[DEFAULT]").catch(e=>{publicPromise=undefined;throw e;}));}
@@ -11,3 +11,16 @@ export async function adminSignOut(){const {auth,au}=await adminApi();await auth
 export async function adminList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"puzzles"));return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.translation.localeCompare(b.translation));}
 export async function adminSave(id,data,publishAt){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"puzzles",id),{...data,publishAt:db.Timestamp.fromDate(publishAt),updatedAt:db.serverTimestamp()});}
 export async function adminDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"puzzles",id));}
+
+function playerApi(){return playerPromise||=(setup("crossreference-account").catch(e=>{playerPromise=undefined;throw e;}));}
+export async function observePlayer(cb){const {auth,au}=await playerApi();return auth.onAuthStateChanged(au,cb);}
+export async function playerLogin(email,password,create=false){const {auth,au}=await playerApi();await auth.setPersistence(au,auth.browserLocalPersistence);return (await (create?auth.createUserWithEmailAndPassword(au,email,password):auth.signInWithEmailAndPassword(au,email,password))).user;}
+export async function playerLogout(){const {auth,au}=await playerApi();await auth.signOut(au);}
+export async function resetPassword(email){const {auth,au}=await playerApi();await auth.sendPasswordResetEmail(au,email);}
+export async function verifyPlayer(){const {auth,au}=await playerApi();if(!au.currentUser)throw Error("Sign in first.");await auth.sendEmailVerification(au.currentUser);}
+async function playerRefs(uid){const {auth,au,db,store}=await playerApi();if(!au.currentUser||au.currentUser.uid!==uid||au.currentUser.isAnonymous)throw Error("Session changed.");return {auth,au,db,store,progress:db.doc(store,"players",uid),profile:db.doc(store,"profiles",uid)};}
+export async function loadPlayer(uid){const {db,progress,profile}=await playerRefs(uid);const [p,r]=await Promise.all([db.getDoc(profile),db.getDoc(progress)]);return {profile:p.exists()?p.data():null,progress:r.exists()?JSON.parse(r.data().payload):null};}
+export async function saveProfile(uid,data){const {db,profile}=await playerRefs(uid);await db.setDoc(profile,{...data,updatedAt:db.serverTimestamp()});}
+export async function syncPlayer(uid,local,merge){const {db,store,progress}=await playerRefs(uid);return db.runTransaction(store,async tx=>{const s=await tx.get(progress),remote=s.exists()?JSON.parse(s.data().payload):null,combined=merge(remote,local),payload=JSON.stringify(combined);if(new TextEncoder().encode(payload).length>190000)throw Error("Cloud backup is full; local progress retained.");if(!s.exists()||s.data().payload!==payload)tx.set(progress,{payload,updatedAt:db.serverTimestamp()});return combined;});}
+export async function changePassword(uid,current,next){const {auth,au}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,current));await auth.updatePassword(u,next);}
+export async function deletePlayer(uid,password){const {auth,au,db,store,profile,progress}=await playerRefs(uid),u=au.currentUser;await auth.reauthenticateWithCredential(u,auth.EmailAuthProvider.credential(u.email,password));const batch=db.writeBatch(store);batch.delete(profile);batch.delete(progress);await batch.commit();await auth.deleteUser(u);}
