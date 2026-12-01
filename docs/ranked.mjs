@@ -1,7 +1,7 @@
 import {TRANSLATIONS,verseUrl} from "./catalog.mjs";
 import {shuffle,dateKey} from "./engine.mjs";
 import {updateMeter,hideMeter,celebrate,shareResult} from "./experience.mjs";
-import {dailyAvailable},rankedStart,rankedSubmit,rankedLeaderboard,rankedHide} from "./firebase.mjs";
+import {dailyAvailable,rankedStart,rankedSubmit,rankedLeaderboard,rankedHide} from "./firebase.mjs";
 export function mountRanked({isSigned,getTranslation}){
 const $=id=>document.getElementById(id),el=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};let state=null,selected=[],order=[],generation=0,busy=false,signed=false;
 const selector=$("ranked-edition");for(const [id,name] of Object.entries(TRANSLATIONS)){const o=el("option",id+" — "+name);o.value=id;selector.append(o);}function feedback(s){$("ranked-feedback").textContent=s;}function clear(){hideMeter("ranked-meter");$("ranked-finish").hidden=true;generation++;state=null;selected=[];order=[];busy=false;$("ranked-board").replaceChildren();$("ranked-solved").replaceChildren();$("ranked-notice").textContent="";$("ranked-mistakes").textContent="";$("ranked-controls").hidden=true;$("ranked-opt").checked=false;$("ranked-start").disabled=false;$("ranked-hide").hidden=true;selector.disabled=false;$("ranked-leaderboard").replaceChildren();}
