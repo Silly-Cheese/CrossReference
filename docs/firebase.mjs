@@ -27,7 +27,7 @@ export async function deletePlayer(uid,password){const {auth,au,db,store,profile
 
 export async function loadLegacyBackup(){const {au,db,store}=await publicApi();await au.authStateReady();const u=au.currentUser;if(!u||!u.isAnonymous)return null;const s=await db.getDoc(db.doc(store,"players",u.uid));return s.exists()?JSON.parse(s.data().payload):null;}
 
-export async function listLibrary(){const {db,store}=await publicApi();const s=await db.getDocs(db.query(db.collection(store,"libraryPuzzles"),db.where("status","==","published")));return s.docs.map(d=>({...d.data(),id:d.id}));}
+export async function listLibrary(){const {db,store}=await publicApi();const s=await db.getDocsFromServer(db.query(db.collection(store,"libraryPuzzles"),db.where("status","in",["published","removed"])));return s.docs.map(d=>({...d.data(),id:d.id}));}
 export async function adminLibraryList(){const {db,store}=await adminApi();const s=await db.getDocs(db.collection(store,"libraryPuzzles"));return s.docs.map(d=>({...d.data(),id:d.id}));}
 export async function adminLibrarySave(id,data){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{...data,updatedAt:db.serverTimestamp()});}
 export async function adminLibraryDelete(id){const {db,store}=await adminApi();await db.deleteDoc(db.doc(store,"libraryPuzzles",id));}
@@ -42,3 +42,5 @@ export async function rankedHide(date,translation,signed){return call(await rank
 export async function adminAnalytics(date,translation){return call(await adminApi(),"rankedAnalytics",{date,translation});}
 
 export async function officialHistory(){const api=await playerApi();await api.au.authStateReady();if(!api.au.currentUser)throw Error("Sign in first.");const entries=[];let cursor=null;do{const page=await call(api,"officialHistory",{cursor});entries.push(...page.entries);cursor=page.nextCursor;}while(cursor);return entries;}
+
+export async function adminLibraryRemove(id,slug,translation){const {db,store}=await adminApi();await db.setDoc(db.doc(store,"libraryPuzzles",id),{slug,translation,status:"removed",updatedAt:db.serverTimestamp()});}

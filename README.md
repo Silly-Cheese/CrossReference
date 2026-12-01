@@ -22,3 +22,6 @@ Official Daily uses callable Functions with private puzzle answers, one transact
 ## Tests
 node --test tests/*.test.mjs
 Serve docs/ with python -m http.server 8080 --directory docs. Browser and Firebase emulator/live tests still required. 
+
+## Library Manager update
+Administrators can view and edit all built-in and custom library editions, unpublish custom editions by saving as draft, delete custom editions, remove built-ins using public removal markers, and restore original built-ins. Changes to clue groups or references create a new progress revision while historical completions remain. Offline clients may show their last known library snapshot or original built-ins if no snapshot is available. Official daily editions remain locked after release. Deploy updated Firestore rules; no Functions change is required.
