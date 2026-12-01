@@ -19,3 +19,11 @@ export function draftPlan(p,nowDate,{publish=false,publicLibrary=[]}={}){const v
 export function isPublicBoard(p,library=[]){const publicBoards=[...BUILTINS.filter(b=>b.translation===p.translation),...library.filter(b=>b.translation===p.translation&&b.status==="published"),...(p.translation==="ESV"?ESV_BOARDS:p.translation==="KJV"?BOARDS:[])];const k=groupContentKey(p.groups);return publicBoards.some(b=>Array.isArray(b.groups)&&b.groups.length===4&&groupContentKey(b.groups)===k);}
 export function existingCandidate(r,collection){return {translation:r.translation,groups:r.groups.map(g=>({...g,words:[...g.words]})),title:r.title||r.date+" daily",theme:r.theme||"Scripture",difficulty:r.difficulty||"intermediate",slug:r.slug||"",date:r.date||"",destination:collection==="puzzles"?"daily":"library",notice:r.notice||"",rights:!!r.rights,selected:true,...(r.revision!==undefined?{revision:r.revision}:{}),existing:{id:r.id,collection,updatedAt:r.updatedAt,originalGroups:groupContentKey(r.groups)}};}
 export function batchPlans(items,nowDate,publish,library=[]){const publicLibrary=[...library,...(publish?items.filter(p=>p.destination==="library"&&!validateGroups(p.groups).errors.length).map(p=>({...p,status:"published"})):[])];const plans=items.map(p=>draftPlan(p,nowDate,{publish,publicLibrary}));const seen=new Map();for(const [i,p] of plans.entries()){if(!p.id)continue;const k=p.collection+"/"+p.id;if(seen.has(k)){p.errors.push("Duplicate destination in selection.");const prior=plans[seen.get(k)];if(!prior.errors.includes("Duplicate destination in selection."))prior.errors.push("Duplicate destination in selection.");}else seen.set(k,i);}return plans;}
+
+export function calendarPublication(rows,nowDate,library,confirmed=false,attribution={}){
+ return rows.map(r=>{
+  if(r.status!=="draft")return {row:r,errors:["Only private drafts can be scheduled."],warnings:[]};
+  try{const p=existingCandidate(r,"puzzles");if(confirmed)p.rights=true;if(!p.notice.trim()&&typeof attribution[p.translation]==="string")p.notice=attribution[p.translation].trim();return {row:r,...draftPlan(p,nowDate,{publish:true,publicLibrary:library})};}
+  catch(e){return {row:r,errors:["Invalid saved draft: "+e.message],warnings:[]};}
+ });
+}
